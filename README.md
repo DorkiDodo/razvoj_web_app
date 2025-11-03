@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # Quasar App (quasar-project)
 
 A Quasar Project
@@ -41,3 +42,7 @@ quasar build
 ### Customize the configuration
 
 See [Configuring quasar.config.js](https://v2.quasar.dev/quasar-cli-vite/quasar-config-js).
+=======
+# razvoj_web_app
+razvoj_web_app predmet
+>>>>>>> 184be547e14cb97de94bf3f451fd6020e261c72b

@@ -14,6 +14,8 @@
         </button>
     </p>
 
+    <q-input color="purple-12" v-model="text1" label="Unesite tekst"></q-input>
+
     <a :href="link.url" :target="link.target"> {{ link.text }}</a>
     </q-page>
 </template>
