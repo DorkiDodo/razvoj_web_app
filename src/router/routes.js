@@ -11,7 +11,8 @@ const routes = [
       { path: 'sveKnjige', component: () => import('pages/PopisKnjigaPage.vue') },
       { path: 'search', component: () => import('pages/PretrazivanjePage.vue') },
       { path: 'register', component: () => import('pages/RegistracijaPage.vue') },
-      { path: 'TestPage', component: () => import('pages/TestPage.vue')}
+      { path: 'TestPage', component: () => import('pages/TestPage.vue')},
+      { path: 'Test1Page', component: () => import('pages/Test1Page.vue')}
     ],
   },
 

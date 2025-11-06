@@ -93,6 +93,12 @@ const linksList = [
     caption: 'Test komponenta',
     icon: 'science',
     link: '#/TestPage'
+  },
+  {
+    title: 'Test Page 2',
+    caption: 'Test komponenta 2',
+    icon: 'science',
+    link: '#/Test1Page'
   }
   
 ]
