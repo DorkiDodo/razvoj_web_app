@@ -1,170 +1,178 @@
 <template>
-    <q-page class="q-pa-lg">
-        <!-- Header -->
-        <div class="row items-center q-mb-md">
-            <div class="col">
-                <div class="text-h5">Nove knjige</div>
-                <div class="text-subtitle2 text-grey">Pregled i upravljanje novim izdanjima</div>
-            </div>
+  <q-page class="q-pa-lg">
+    <div class="text-h5 q-mb-md">Unos novih knjiga</div>
 
-            <div class="col-auto row items-center q-gutter-sm">
-                <q-input outlined dense debounce="300" v-model="filters.q" placeholder="Pretraži naslov ili autora" class="shadow-1" clearable>
-                    <template v-slot:append>
-                        <q-icon name="search" />
-                    </template>
-                </q-input>
+    <!-- Forma za unos knjige -->
+    <q-form @submit.prevent="spremiKnjigu" @reset.prevent="odustani" class="q-gutter-md">
+      <q-input v-model="novaKnjiga.naslov" label="Naslov" outlined dense required />
+      <q-input v-model="novaKnjiga.autor" label="Autor" outlined dense required />
+      <q-input v-model="novaKnjiga.opis" label="Opis" type="textarea" outlined dense autogrow />
 
-                <q-select outlined dense v-model="filters.sort" :options="sortOptions" class="min-w-150" />
-                <q-btn color="primary" label="Dodaj knjigu" icon="add" @click="addBook" />
-            </div>
-        </div>
+      <q-file
+        v-model="novaKnjiga.slika"
+        label="Odaberi sliku"
+        outlined
+        dense
+        accept="image/*"
+        clearable
+        use-chips
+        :multiple="false"
+      >
+        <template v-slot:prepend>
+          <q-icon name="image" />
+        </template>
+      </q-file>
 
-        <!-- Filters / chips -->
-        <div class="row q-mb-md">
-            <div class="col">
-                <q-chip v-for="cat in categories" :key="cat" class="q-mr-sm" outline @click="toggleCategory(cat)" :color="filters.categories.includes(cat) ? 'primary' : ''">
-                    {{ cat }}
+      <q-select
+        v-model="novaKnjiga.status"
+        :options="statusOpcije"
+        label="Status knjige"
+        outlined
+        dense
+        emit-value
+        map-options
+      />
+
+      <!-- Gumbi -->
+      <div class="row q-gutter-sm q-mt-md">
+        <q-btn type="submit" label="Spremi" color="primary" icon="save" />
+        <q-btn type="reset" label="Odustani" color="negative" flat icon="close" />
+      </div>
+    </q-form>
+
+    <!-- Prikaz spremljenih knjiga -->
+    <div class="q-mt-xl">
+      <div class="text-h6 q-mb-md">Popis unesenih knjiga</div>
+
+      <div class="row q-col-gutter-md">
+        <div v-for="book in knjige" :key="book.id" class="col-12 col-sm-6 col-md-4 col-lg-3">
+          <q-card bordered>
+            <q-img
+              v-if="book.slikaUrl"
+              :src="book.slikaUrl"
+              ratio="3/4"
+              style="width: 100%; object-fit: cover"
+            />
+            <q-card-section>
+              <div class="text-subtitle1">{{ book.naslov }}</div>
+              <div class="text-caption text-grey">{{ book.autor }}</div>
+              <div class="q-mt-sm text-body2">{{ book.opis }}</div>
+              <div class="q-mt-sm">
+                <q-chip
+                  :color="book.status === 'slobodna' ? 'positive' : 'orange'"
+                  text-color="white"
+                  dense
+                >
+                  {{ book.status }}
                 </q-chip>
-            </div>
+              </div>
+            </q-card-section>
+            <q-card-actions align="right">
+              <q-btn flat dense icon="delete" color="negative" @click.stop="obrisiKnjigu(book)" />
+            </q-card-actions>
+          </q-card>
         </div>
 
-        <!-- Grid of book cards -->
-        <div class="row q-col-gutter-md">
-            <div
-                v-for="book in filteredBooks"
-                :key="book.id"
-                class="col-12 col-sm-6 col-md-4 col-lg-3"
-            >
-                <q-card clickable bordered class="hoverable" @click="openBook(book)">
-                    <q-img :src="book.cover" ratio="3/4" class="cover-placeholder" />
-                    <q-card-section>
-                        <div class="text-subtitle1">{{ book.title }}</div>
-                        <div class="text-caption text-grey">{{ book.author }}</div>
-                        <div class="q-mt-sm text-body2">{{ book.excerpt }}</div>
-                    </q-card-section>
-
-                    <q-separator />
-
-                    <q-card-actions align="between">
-                        <div class="text-caption">{{ book.published }}</div>
-                        <div>
-                            <q-btn flat dense icon="visibility" @click.stop="openBook(book)" />
-                            <q-btn flat dense icon="edit" @click.stop="editBook(book)" />
-                            <q-btn flat dense icon="delete" color="negative" @click.stop="removeBook(book)" />
-                        </div>
-                    </q-card-actions>
-                </q-card>
-            </div>
-
-            <div v-if="filteredBooks.length === 0" class="col-12">
-                <q-banner class="bg-grey-2 text-grey-9">Nema knjiga koje odgovaraju kriterijima pretrage.</q-banner>
-            </div>
+        <div v-if="knjige.length === 0" class="col-12">
+          <q-banner class="bg-grey-2 text-grey-9"> Nema unesenih knjiga. </q-banner>
         </div>
-    </q-page>
+      </div>
+    </div>
+  </q-page>
 </template>
 
 <script setup>
-import { ref, computed } from 'vue'
+import { ref, onMounted } from 'vue'
+import axios from 'axios'
 
-const filters = ref({
-    q: '',
-    sort: 'newest',
-    categories: []
+const knjige = ref([])
+
+const novaKnjiga = ref({
+  naslov: '',
+  autor: '',
+  opis: '',
+  slika: null,
+  slikaUrl: '',
+  status: 'slobodna',
 })
 
-const sortOptions = [
-    { label: 'Najnovije', value: 'newest' },
-    { label: 'Najstarije', value: 'oldest' },
-    { label: 'Naziv A→Z', value: 'title_asc' }
+const statusOpcije = [
+  { label: 'Slobodna', value: 'slobodna' },
+  { label: 'Zauzeta', value: 'zauzeta' },
 ]
 
-const categories = ['Roman', 'Stručna', 'Biografija', 'Dječje', 'Fantastika']
-
-const books = ref([
-    {
-        id: 1,
-        title: 'Tiha plovidba',
-        author: 'Ivo Ivić',
-        excerpt: 'Kratki opis knjige koji pokazuje kako će izgledati kartica.',
-        published: '2025',
-        categories: ['Roman'],
-        cover: 'https://picsum.photos/seed/book1/400/600'
-    },
-    {
-        id: 2,
-        title: 'Uvod u Vue 3',
-        author: 'Ana Novak',
-        excerpt: 'Praktični vodič za moderne web aplikacije.',
-        published: '2024',
-        categories: ['Stručna'],
-        cover: 'https://picsum.photos/seed/book2/400/600'
-    },
-    // dodajte više primjera po potrebi
-])
-
-const filteredBooks = computed(() => {
-    let list = books.value.slice()
-
-    // text search
-    const q = filters.value.q.trim().toLowerCase()
-    if (q) {
-        list = list.filter(b =>
-            (b.title + ' ' + b.author + ' ' + (b.excerpt || '')).toLowerCase().includes(q)
-        )
-    }
-
-    // categories filter
-    if (filters.value.categories.length) {
-        list = list.filter(b => b.categories.some(c => filters.value.categories.includes(c)))
-    }
-
-    // sorting
-    switch (filters.value.sort) {
-        case 'oldest':
-            list.sort((a, b) => (a.published || '').localeCompare(b.published || ''))
-            break
-        case 'title_asc':
-            list.sort((a, b) => a.title.localeCompare(b.title))
-            break
-        default:
-            // newest
-            list.sort((a, b) => (b.published || '').localeCompare(a.published || ''))
-    }
-
-    return list
+// Dohvaćanje knjiga prilikom mountanja stranice
+onMounted(async () => {
+  try {
+    const { data } = await axios.get('http://localhost:3000/api/knjige')
+    knjige.value = data.map((b) => ({
+      ...b,
+      slikaUrl: b.slika,
+    }))
+  } catch (err) {
+    console.error('Greška pri dohvaćanju knjiga:', err)
+  }
 })
 
-function toggleCategory(cat) {
-    const idx = filters.value.categories.indexOf(cat)
-    if (idx === -1) filters.value.categories.push(cat)
-    else filters.value.categories.splice(idx, 1)
+// Spremanje nove knjige
+async function spremiKnjigu() {
+  if (!novaKnjiga.value.naslov || !novaKnjiga.value.autor) {
+    alert('Naslov i autor su obavezni!')
+    return
+  }
+
+  let slikaBase64 = ''
+  if (novaKnjiga.value.slika) {
+    slikaBase64 = await new Promise((resolve) => {
+      const reader = new FileReader()
+      reader.onload = (e) => resolve(e.target.result)
+      reader.readAsDataURL(novaKnjiga.value.slika)
+    })
+  }
+
+  try {
+    const res = await axios.post('http://localhost:3000/api/knjige', {
+      naslov: novaKnjiga.value.naslov,
+      autor: novaKnjiga.value.autor,
+      opis: novaKnjiga.value.opis,
+      status: novaKnjiga.value.status,
+      slika: slikaBase64,
+    })
+
+    knjige.value.push({ ...res.data, slikaUrl: res.data.slikaUrl })
+    odustani()
+  } catch (error) {
+    console.error('Greška pri spremanju knjige:', error)
+  }
 }
 
-function addBook() {
-    console.log('Dodaj knjigu')
+// Brisanje knjige
+async function obrisiKnjigu(book) {
+  try {
+    if (!confirm(`Želite li obrisati knjigu "${book.naslov}"?`)) return
+    await axios.delete(`http://localhost:3000/api/knjige/${book.id}`)
+    knjige.value = knjige.value.filter((k) => k.id !== book.id)
+  } catch (error) {
+    console.error('Greška pri brisanju knjige:', error)
+  }
 }
 
-function openBook(book) {
-    console.log('Otvori', book)
-}
-
-function editBook(book) {
-    console.log('Uredi', book)
-}
-
-function removeBook(book) {
-    // potvrdite i uklonite
-    const idx = books.value.findIndex(b => b.id === book.id)
-    if (idx !== -1) books.value.splice(idx, 1)
+// Resetiranje forme
+function odustani() {
+  novaKnjiga.value = {
+    naslov: '',
+    autor: '',
+    opis: '',
+    slika: null,
+    slikaUrl: '',
+    status: 'slobodna',
+  }
 }
 </script>
 
 <style scoped>
-.cover-placeholder {
-    object-fit: cover;
-    min-height: 240px;
-}
-.min-w-150 {
-    min-width: 150px;
+.q-page {
+  max-width: 900px;
+  margin: 0 auto;
 }
 </style>

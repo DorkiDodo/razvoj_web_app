@@ -1,114 +1,67 @@
 <template>
-  <q-page class="q-pa-md">
-    <q-card flat bordered>
-      <q-card-section>
-        <div class="text-h5">Popis knjiga</div>
-      </q-card-section>
+  <q-page class="q-pa-md" style="max-width: 600px; margin: 0 auto">
+    <div class="text-h5 q-mb-md">Popis knjiga</div>
 
-      <q-separator />
+    <q-list bordered padding>
+      <template v-for="book in knjige" :key="book.id">
+        <q-item>
+          <!-- Avatar / thumbnail slike knjige -->
+          <q-item-section top avatar>
+            <q-avatar size="56px" color="grey-3">
+              <img v-if="book.slikaUrl" :src="book.slikaUrl" />
+            </q-avatar>
+          </q-item-section>
 
-      <q-card-section>
-        <q-table
-          title="Knjige"
-          :rows="rows"
-          :columns="columns"
-          row-key="id"
-          :loading="loading"
-          flat
-          bordered
-          virtual-scroll
-          :rows-per-page-options="[5, 10, 20, 50]"
-          :pagination="pagination"
-          @request="onRequest"
-        >
-          <!-- Slika knjige -->
-          <template v-slot:body-cell-slika="props">
-            <q-td :props="props" style="text-align:center;">
-              <q-img
-                :src="props.row.slika"
-                alt="Slika knjige"
-                style="width: 70px; height: 90px; object-fit: cover; border-radius: 4px;"
-              />
-            </q-td>
-          </template>
+          <!-- Glavni sadržaj -->
+          <q-item-section>
+            <q-item-label>{{ book.naslov }}</q-item-label>
+            <q-item-label caption lines="2">{{ book.opis }}</q-item-label>
+            <q-item-label caption>{{ book.autor }}</q-item-label>
+          </q-item-section>
 
-          <!-- Status -->
-          <template v-slot:body-cell-status="props">
-            <q-td :props="props" style="text-align:center;">
-              <q-badge
-                :color="props.row.status === 'slobodna' ? 'green' : 'red'"
-                align="middle"
-                class="q-pa-xs"
-              >
-                {{ props.row.status }}
-              </q-badge>
-            </q-td>
-          </template>
-        </q-table>
-      </q-card-section>
-    </q-card>
+          <!-- Side informacije -->
+          <q-item-section side top>
+            <q-chip
+              :color="book.status === 'slobodna' ? 'positive' : 'orange'"
+              text-color="white"
+              dense
+            >
+              {{ book.status }}
+            </q-chip>
+          </q-item-section>
+        </q-item>
+
+        <q-separator spaced inset="item" />
+      </template>
+
+      <div v-if="knjige.length === 0" class="q-pa-md text-grey">Nema unesenih knjiga.</div>
+    </q-list>
   </q-page>
 </template>
 
 <script setup>
 import { ref, onMounted } from 'vue'
+import axios from 'axios'
 
-const loading = ref(false)
-const rows = ref([])
+const knjige = ref([])
 
-const columns = [
-  { name: 'id', label: 'ID', field: 'id', align: 'left', sortable: true },
-  { name: 'naslov', label: 'Naslov', field: 'naslov', align: 'left', sortable: true },
-  { name: 'autor', label: 'Autor', field: 'autor', align: 'left', sortable: true },
-  { name: 'opis', label: 'Opis', field: 'opis', align: 'left' },
-  { name: 'slika', label: 'Slika', field: 'slika', align: 'center' },
-  { name: 'status', label: 'Status', field: 'status', align: 'center', sortable: true }
-]
-
-// Dummy data 
-const PopisKnjiga = [
-  {
-    id: 1,
-    naslov: 'Na Drini ćuprija',
-    autor: 'Ivo Andrić',
-    opis: 'Roman o mostu na Drini i ljudskim sudbinama oko njega.',
-    slika: 'https://upload.wikimedia.org/wikipedia/en/7/7d/The_Bridge_on_the_Drina.jpg',
-    status: 'slobodna'
-  },
-  {
-    id: 2,
-    naslov: 'Prokleta avlija',
-    autor: 'Ivo Andrić',
-    opis: 'Pripovetka o zatvoru i ljudskim karakterima unutar njega.',
-    slika: 'https://upload.wikimedia.org/wikipedia/en/3/33/Prokleta_avlija.jpg',
-    status: 'slobodna'
-  },
-  {
-    id: 3,
-    naslov: 'Travnička hronika',
-    autor: 'Ivo Andrić',
-    opis: 'Diplomatski roman o bosanskoj sredini tokom Osmanskog carstva.',
-    slika: 'https://upload.wikimedia.org/wikipedia/en/9/91/The_Bosnian_Chronicle.jpg',
-    status: 'slobodna'
+onMounted(async () => {
+  try {
+    const { data } = await axios.get('http://localhost:3000/api/knjige')
+    // svaka knjiga dobiva slikaUrl kako bi se mogla koristiti u avataru
+    knjige.value = data.map((b) => ({
+      ...b,
+      slikaUrl: b.slika,
+    }))
+  } catch (err) {
+    console.error('Greška pri dohvaćanju knjiga:', err)
   }
-]
-
-// Instead of calling API, just load dummy data
-const fetchKnjige = async () => {
-  loading.value = true
-  await new Promise(resolve => setTimeout(resolve, 500)) // simulate loading delay
-  rows.value = PopisKnjiga
-  loading.value = false
-}
-
-onMounted(() => {
-  fetchKnjige()
 })
 </script>
 
 <style scoped>
 .q-page {
-  max-width: 1200px;
+  max-width: 600px;
   margin: 0 auto;
 }
 </style>
